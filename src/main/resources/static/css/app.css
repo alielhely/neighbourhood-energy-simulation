@@ -7,6 +7,7 @@
     --load: #f97316;
     --gen: #22c55e;
     --net: #38bdf8;
+    --batt: #a855f7;
     --border: #334155;
 }
 
@@ -80,6 +81,7 @@ main { padding: 24px; max-width: 1100px; margin: 0 auto; }
 .card--accent-load { border-left: 4px solid var(--load); }
 .card--accent-gen { border-left: 4px solid var(--gen); }
 .card--accent-net { border-left: 4px solid var(--net); }
+.card--accent-batt { border-left: 4px solid var(--batt); }
 
 .panel {
     background: var(--panel);

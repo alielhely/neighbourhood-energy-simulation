@@ -43,6 +43,31 @@ Status legend: ✅ Done · 📝 Documented.
 | Assumptions and trade-offs | Choices made explicit | `README.md` "Notes & assumptions"; `ARCHITECTURE.md` "Design decisions & trade-offs" | 📝 Documented | See also section below |
 | Known limitations and future improvements | Honest scope boundaries | This document, "Known limitations & future improvements" section | 📝 Documented | In-memory; per-category meters; CDN chart |
 
+## Timed event: neighbourhood battery (peak shaving)
+
+A follow-up timed event added a shared battery that charges and discharges to
+reduce peak load. Evidence below.
+
+| Assignment Area | Requirement | Implementation Evidence | Status | Notes |
+|-----------------|-------------|-------------------------|--------|-------|
+| Battery model | capacity, max charge/discharge, SoC, SoC %, round-trip efficiency | `domain/Battery.java` fields + `socKwh()` / `socPercent()` / `capacityKwh()` / `maxChargeKw()` / `maxDischargeKw()` | ✅ Done | Defaults via `Battery.neighbourhoodDefault()` (250 kWh, 50/60 kW, 95 %) |
+| Control: discharge above peak threshold | shave peaks | `Battery.applyStep` discharge branch (`net > peakThreshold`) | ✅ Done | `BatteryTest.dischargesToShavePeakLoad` |
+| Control: charge on surplus / low load | absorb surplus | `Battery.applyStep` charge branch (`net < chargeThreshold`) | ✅ Done | `BatteryTest.chargesOnPvSurplus` |
+| Control: never exceed capacity | SoC ≤ capacity | headroom limit + `clampSoc` | ✅ Done | `BatteryTest.neverExceedsCapacity` |
+| Control: never discharge below zero | SoC ≥ 0 | availability limit + `clampSoc` | ✅ Done | `BatteryTest.neverGoesBelowZero` |
+| Control: never exceed max charge/discharge power | power bounds | `Math.min(maxCharge/maxDischarge, …)` | ✅ Done | `BatteryTest.respectsMaxChargeAndDischargePower` |
+| Control: deterministic | reproducible | pure function of net load + step duration, no RNG | ✅ Done | — |
+| Track net load before battery | series | `StepSnapshot.netLoadBeforeBatteryKw`; `HistoryPointDto.netBeforeBatteryKw` | ✅ Done | — |
+| Track net load after battery | series | `StepSnapshot.netLoadAfterBatteryKw`; `HistoryPointDto.netAfterBatteryKw` | ✅ Done | `netAfter = netBefore − batteryPower` |
+| Track battery power kW | series | `StepSnapshot.batteryPowerKw`; `engine.lastBatteryPowerKw()`; `BatteryDto.powerKw` | ✅ Done | + discharge, − charge |
+| Track SoC over time | series | `StepSnapshot.batterySocKwh`; `BatteryDto.socKwh/socPercent` | ✅ Done | — |
+| Show peak-shaving effect | metrics | `engine.maxNetLoadBeforeBatteryKw/AfterBatteryKw`; `SimulationStateDto.maxNetBeforeKw/maxNetAfterKw/peakShavedKw` | ✅ Done | Verified live: ~110 kW → 75 kW (~35 kW shaved) |
+| UI: show SoC | dashboard | `index.html` `#battery-soc`, `#battery-soc-kwh`; `app.js` `renderBattery` | ✅ Done | — |
+| UI: show battery power | dashboard | `index.html` `#battery-power`, `#battery-mode` | ✅ Done | charging / discharging / idle |
+| UI: net before & after in chart | chart | `app.js` datasets "Net before battery" / "Net after battery" | ✅ Done | — |
+| UI: peak-shaving metrics | dashboard | `index.html` `#peak-metrics`; `app.js` `renderPeakMetrics` | ✅ Done | max before / after / shaved |
+| Reset restores battery state | reset | `SimulationEngine.reset` → `Battery.reset`; metrics zeroed | ✅ Done | `SimulationResetTest`, `BatteryTest.resetRestoresState` |
+
 ## Known limitations & future improvements
 
 - **In-memory state only.** The `SimulationEngine` is the single source of truth;

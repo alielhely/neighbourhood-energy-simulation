@@ -119,6 +119,39 @@ This is the actual consolidated prompt given to Claude Code to drive the build:
 > testable, and realistic for a 4-hour technical assignment. Before coding,
 > briefly explain the planned file structure, then implement it.
 
+### 10. Timed event — neighbourhood battery prompt (used directly)
+
+A later timed event extended the finished application with a peak-shaving
+battery. This is the actual follow-up prompt given to Claude Code:
+
+> First verify that the repository is clean and up to date with origin/main. Then
+> update the existing project for the timed event only. Do not rewrite the whole
+> application.
+>
+> New timed event requirement: add a neighbourhood battery that can charge and
+> discharge to reduce peak load. Implement a battery model (capacity kWh, max
+> charge power kW, max discharge power kW, current state of charge kWh, state of
+> charge percentage, optional round-trip efficiency); a deterministic control
+> strategy (discharge when net load is above a peak threshold, charge when PV
+> creates surplus or net load is low, never exceed capacity, never discharge
+> below zero, never exceed max charge or discharge power); simulation impact
+> (track net load before and after the battery, battery power kW, state of charge
+> over time, and the peak-shaving effect); UI (show state of charge, battery
+> power, net load before and after the battery in the chart, and simple peak
+> shaving metrics such as max load before and after); documentation updates
+> (README, ARCHITECTURE, REQUIREMENTS_TRACEABILITY, AI_PROMPTS); and tests
+> (battery never exceeds capacity, never goes below zero, reduces peak load,
+> reset restores battery state). Do not add database, Kafka, Docker, cloud,
+> Spring Security, or external APIs. Keep the implementation small and focused.
+> Then run `./mvnw test`, commit with "Add neighbourhood battery peak shaving",
+> and push to origin/main.
+
+The battery was implemented as a single new `domain/Battery.java` plus targeted
+additions to the engine, service, DTOs, UI, and tests — no rewrite of the
+existing application. The peak threshold was tuned (above the sustained overnight
+load) after observing that a low threshold drained the battery before the daily
+peak; this was verified live (peak ~110 kW → 75 kW).
+
 ## Verification performed
 
 - `./mvnw test` — 16 tests green (4 clock, 5 factory, 4 accounting, 2 reset, 1

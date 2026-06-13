@@ -17,6 +17,8 @@ class SimulationResetTest {
         SimulationEngine engine = new SimulationEngine(
                 START, new WeatherModel(), new NeighbourhoodFactory().create());
 
+        double initialSoc = engine.battery().socKwh();
+
         for (int i = 0; i < 20; i++) {
             engine.step();
         }
@@ -36,6 +38,12 @@ class SimulationResetTest {
         for (CumulativeMeter meter : engine.meters()) {
             assertEquals(0.0, meter.cumulativeKwh(), "meter cleared: " + meter.label());
         }
+
+        // Battery state and peak-shaving metrics are restored too.
+        assertEquals(initialSoc, engine.battery().socKwh(), 1e-9, "battery SoC restored");
+        assertEquals(0.0, engine.maxNetLoadBeforeBatteryKw());
+        assertEquals(0.0, engine.maxNetLoadAfterBatteryKw());
+        assertEquals(0.0, engine.lastBatteryPowerKw());
     }
 
     @Test

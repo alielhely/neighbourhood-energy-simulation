@@ -72,8 +72,15 @@ assets can be summed uniformly; each asset is purely one or the other.
 `House` and `Neighbourhood` are immutable records. `Neighbourhood.allAssets()`
 flattens houses + public chargers into one stream the engine iterates.
 
-`CumulativeMeter` is the one deliberately **mutable** domain object — a long-lived
+`CumulativeMeter` is one deliberately **mutable** domain object — a long-lived
 register accumulating `kWh = kW × stepHours` for one asset category.
+
+`Battery` is the other mutable domain object — a single neighbourhood-scale
+battery for peak shaving. Its state of charge evolves over the run, but its
+control law (`applyStep`) is a pure, deterministic function of the net load and
+the step duration. Power is signed (+ discharge, − charge); it discharges above a
+peak threshold, charges in the trough / on PV surplus, and clamps to capacity,
+zero, and the max charge/discharge power. See "Battery control" below.
 
 ## Simulation mechanics
 
@@ -92,11 +99,34 @@ rolling history deque, and grand totals. `step()`:
 1. read every asset at `clock.now()` against the current weather;
 2. sum consumption and generation, and accumulate power per asset type;
 3. convert to energy (`× STEP_HOURS = 0.25`) into meters and totals;
-4. append a `StepSnapshot`, trimming the deque to `HISTORY_LIMIT = 96`;
-5. `clock.advance()`.
+4. compute net load before the battery, apply the battery, and derive net load
+   after the battery (`netAfter = netBefore − batteryPower`), updating the peak
+   maxima;
+5. append a `StepSnapshot` (before/after net, battery power, SoC), trimming the
+   deque to `HISTORY_LIMIT = 96`;
+6. `clock.advance()`.
 
 `sampleNow()` computes the instantaneous "now" for display **without** mutating
 state, so the dashboard's current readings always match the clock.
+
+## Battery control
+
+The `Battery` shaves peak grid load with a deterministic threshold strategy,
+applied once per step against the net load (`consumption − generation`):
+
+- **net > peak threshold** → discharge `min(maxDischarge, net − threshold)`,
+  limited by the energy available (`soc / stepHours`); shave toward the threshold.
+- **net < charge threshold** (low load or PV surplus) → charge
+  `min(maxCharge, threshold − net)`, limited by remaining capacity headroom.
+- **otherwise** → idle, reserving charge for the genuine morning/evening peaks.
+
+State of charge is updated by `soc ± power × stepHours` (round-trip losses applied
+on charging) and clamped to `[0, capacity]`. The peak threshold is set above the
+sustained overnight load so the battery is not drained before the daily peak.
+The engine records net-before, net-after, battery power and SoC each step, and
+keeps running maxima of net-before and net-after to expose the peak-shaving
+effect. With the neighbourhood defaults a winter day's peak drops from ~110 kW to
+the 75 kW threshold.
 
 ## Energy accounting
 
@@ -125,6 +155,9 @@ not thread-safe — keeping synchronisation in one class is simpler to reason ab
   ~96 seconds for a live demo. The mapping is one line in `SimulationService`.
 - **Stateless assets, mutable meters.** Pushes all accumulation to the edges
   (meters/engine) and keeps the physics pure.
+- **Deterministic threshold battery.** A simple, explainable peak-shaving control
+  (no optimisation or forecasting) keeps behaviour reproducible and testable; a
+  smarter scheduler could replace `Battery.applyStep` behind the same method.
 - **No persistence.** Scope-appropriate for the exercise; the engine is the
   single source of truth and the natural seam for adding a repository later.
 
@@ -135,4 +168,5 @@ not thread-safe — keeping synchronisation in one class is simpler to reason ab
 | `SimulationClockTest` | 15-minute progression, 96-step day, reset |
 | `NeighbourhoodFactoryTest` | exactly 30 houses, 6 public chargers, fixed distribution |
 | `EnergyAccountingTest` | kW→kWh by step duration; engine totals vs meters |
-| `SimulationResetTest` | reset clears clock/history/meters; 24h history cap |
+| `SimulationResetTest` | reset clears clock/history/meters and restores the battery; 24h history cap |
+| `BatteryTest` | battery never exceeds capacity / goes below zero; respects max power; shaves peak load; reset restores state |

@@ -1,11 +1,13 @@
 package com.utils.iot.energy.service;
 
+import com.utils.iot.energy.domain.Battery;
 import com.utils.iot.energy.domain.CumulativeMeter;
 import com.utils.iot.energy.simulation.NeighbourhoodFactory;
 import com.utils.iot.energy.simulation.SimulationClock;
 import com.utils.iot.energy.simulation.SimulationEngine;
 import com.utils.iot.energy.simulation.StepSnapshot;
 import com.utils.iot.energy.simulation.WeatherModel;
+import com.utils.iot.energy.web.dto.BatteryDto;
 import com.utils.iot.energy.web.dto.HistoryPointDto;
 import com.utils.iot.energy.web.dto.MeterDto;
 import com.utils.iot.energy.web.dto.SimulationStateDto;
@@ -80,6 +82,8 @@ public class SimulationService {
                     .toList();
 
             double netGridKwh = engine.totalConsumptionKwh() - engine.totalGenerationKwh();
+            double maxBefore = round(engine.maxNetLoadBeforeBatteryKw());
+            double maxAfter = round(engine.maxNetLoadAfterBatteryKw());
 
             return new SimulationStateDto(
                     running,
@@ -97,9 +101,24 @@ public class SimulationService {
                     round(engine.totalConsumptionKwh()),
                     round(engine.totalGenerationKwh()),
                     round(netGridKwh),
+                    toBatteryDto(),
+                    maxBefore,
+                    maxAfter,
+                    round(maxBefore - maxAfter),
                     meters,
                     history);
         }
+    }
+
+    private BatteryDto toBatteryDto() {
+        Battery b = engine.battery();
+        return new BatteryDto(
+                round(b.capacityKwh()),
+                round(b.socKwh()),
+                round(b.socPercent()),
+                round(engine.lastBatteryPowerKw()),
+                round(b.maxChargeKw()),
+                round(b.maxDischargeKw()));
     }
 
     private MeterDto toMeterDto(CumulativeMeter meter) {
@@ -111,7 +130,10 @@ public class SimulationService {
                 s.time().format(TIME_FORMAT),
                 round(s.consumptionKw()),
                 round(s.generationKw()),
-                round(s.netGridLoadKw()));
+                round(s.netLoadBeforeBatteryKw()),
+                round(s.netLoadAfterBatteryKw()),
+                round(s.batteryPowerKw()),
+                round(s.batterySocKwh()));
     }
 
     private static double round(double v) {

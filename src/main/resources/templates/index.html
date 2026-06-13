@@ -52,12 +52,22 @@
             <span class="card__label">Net grid load</span>
             <span class="card__value"><span id="net">&ndash;</span> kW</span>
         </div>
+        <div class="card card--accent-batt">
+            <span class="card__label">Battery charge</span>
+            <span class="card__value"><span id="battery-soc">&ndash;</span> %</span>
+            <span class="muted"><span id="battery-soc-kwh">&ndash;</span> kWh</span>
+        </div>
+        <div class="card card--accent-batt">
+            <span class="card__label">Battery power</span>
+            <span class="card__value"><span id="battery-power">&ndash;</span> kW</span>
+            <span class="muted" id="battery-mode">&ndash;</span>
+        </div>
     </section>
 
     <section class="panel">
         <div class="panel__head">
-            <h2>Last 24 simulated hours</h2>
-            <span class="muted">15-minute steps</span>
+            <h2>Last 24 simulated hours &middot; net load before vs after battery</h2>
+            <span class="muted" id="peak-metrics">15-minute steps</span>
         </div>
         <canvas id="history-chart" height="110"></canvas>
     </section>

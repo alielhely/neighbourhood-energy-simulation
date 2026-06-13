@@ -75,6 +75,26 @@ run produces an identical estate:
 PV generation = `ratedKwp × irradianceFactor`. Heat-pump electrical demand rises
 `0.18 kW` per °C below an 18 °C set point, capped at 3 kW.
 
+### Neighbourhood battery (peak shaving)
+
+A single shared battery (`domain/Battery.java`) shaves peak grid load with a
+deterministic control law. Defaults: 250 kWh usable, 50 kW charge / 60 kW
+discharge, 95 % round-trip efficiency, starting half full.
+
+- **Discharge** when net load is above the peak threshold (75 kW), down to the
+  threshold — supplying the grid and reducing net load.
+- **Charge** when net load is low (below 55 kW) or there is PV surplus.
+- **Idle** in between, reserving charge for the genuine morning/evening peaks.
+- Never charges past capacity, never discharges below zero, never exceeds max
+  charge/discharge power.
+
+Sign convention: battery power is **positive when discharging**, **negative when
+charging**, so `netAfter = netBefore − batteryPower`. The engine tracks net load
+before and after the battery, battery power, and state of charge over time, and
+reports the peak-shaving effect (`maxNetBeforeKw`, `maxNetAfterKw`,
+`peakShavedKw`). A full simulated winter day shaves the peak from ~110 kW to the
+75 kW threshold (~35 kW shaved).
+
 ---
 
 ## REST API
@@ -105,6 +125,10 @@ All four return the full `SimulationStateDto`. Example (truncated):
   "totalConsumptionKwh": 612.3,
   "totalGenerationKwh": 121.7,
   "netGridKwh": 490.6,
+  "battery": { "capacityKwh": 250.0, "socKwh": 118.4, "socPercent": 47.4, "powerKw": -12.0, "maxChargeKw": 50.0, "maxDischargeKw": 60.0 },
+  "maxNetBeforeKw": 109.53,
+  "maxNetAfterKw": 75.0,
+  "peakShavedKw": 34.53,
   "meters": [ { "label": "Heat pumps", "cumulativeKwh": 318.0, "generation": false } ],
   "history": [ { "time": "2026-01-01T12:15", "consumptionKw": 75.1, "generationKw": 46.0, "netGridLoadKw": 29.1 } ]
 }
@@ -114,8 +138,10 @@ All four return the full `SimulationStateDto`. Example (truncated):
 
 The dashboard at `/` shows the simulated date/time, season, temperature,
 cloudiness, irradiance factor, current consumption / generation / net grid load
-(kW), a Chart.js line chart of the last 24 simulated hours, and the cumulative
-kWh per meter. It polls `GET /api/simulation/state` once per second.
+(kW), battery state of charge and power, a Chart.js line chart of the last 24
+simulated hours plotting **net load before vs after the battery**, simple peak
+shaving metrics (max load before / after, kW shaved), and the cumulative kWh per
+meter. It polls `GET /api/simulation/state` once per second.
 
 ---
 
