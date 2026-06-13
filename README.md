@@ -132,5 +132,7 @@ kWh per meter. It polls `GET /api/simulation/state` once per second.
 - Built and tested with a JDK newer than 17 compiling to Java 17 bytecode; the
   Maven toolchain pins the language level via `<java.version>17</java.version>`.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for design detail and
-[AI_PROMPTS.md](AI_PROMPTS.md) for how AI assistance was used.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for design detail,
+[REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) for the
+requirement-to-evidence mapping, and [AI_PROMPTS.md](AI_PROMPTS.md) for how AI
+assistance was used.
