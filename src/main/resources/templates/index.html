@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neighbourhood Energy Simulation</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+    <h1>Neighbourhood Energy Simulation</h1>
+    <div class="controls">
+        <span id="status" class="status status--paused">paused</span>
+        <button id="btn-start" type="button">Start</button>
+        <button id="btn-pause" type="button">Pause</button>
+        <button id="btn-reset" type="button" class="secondary">Reset</button>
+    </div>
+</header>
+
+<main>
+    <section class="cards">
+        <div class="card">
+            <span class="card__label">Simulated time</span>
+            <span class="card__value" id="sim-time">&ndash;</span>
+        </div>
+        <div class="card">
+            <span class="card__label">Season</span>
+            <span class="card__value" id="season">&ndash;</span>
+        </div>
+        <div class="card">
+            <span class="card__label">Temperature</span>
+            <span class="card__value"><span id="temperature">&ndash;</span> &deg;C</span>
+        </div>
+        <div class="card">
+            <span class="card__label">Cloudiness</span>
+            <span class="card__value"><span id="cloudiness">&ndash;</span></span>
+        </div>
+        <div class="card">
+            <span class="card__label">Irradiance factor</span>
+            <span class="card__value"><span id="irradiance">&ndash;</span></span>
+        </div>
+        <div class="card card--accent-load">
+            <span class="card__label">Consumption</span>
+            <span class="card__value"><span id="consumption">&ndash;</span> kW</span>
+        </div>
+        <div class="card card--accent-gen">
+            <span class="card__label">Generation</span>
+            <span class="card__value"><span id="generation">&ndash;</span> kW</span>
+        </div>
+        <div class="card card--accent-net">
+            <span class="card__label">Net grid load</span>
+            <span class="card__value"><span id="net">&ndash;</span> kW</span>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel__head">
+            <h2>Last 24 simulated hours</h2>
+            <span class="muted">15-minute steps</span>
+        </div>
+        <canvas id="history-chart" height="110"></canvas>
+    </section>
+
+    <section class="panel">
+        <div class="panel__head">
+            <h2>Cumulative energy per meter</h2>
+            <span class="muted">since simulation start</span>
+        </div>
+        <table class="meters">
+            <thead>
+            <tr><th>Meter</th><th class="num">Cumulative kWh</th></tr>
+            </thead>
+            <tbody id="meters-body"></tbody>
+            <tfoot>
+            <tr>
+                <th>Net grid energy</th>
+                <th class="num" id="net-kwh">&ndash;</th>
+            </tr>
+            </tfoot>
+        </table>
+        <p class="muted" id="topology">&nbsp;</p>
+    </section>
+</main>
+
+<script th:src="@{/js/app.js}" src="/js/app.js"></script>
+</body>
+</html>
